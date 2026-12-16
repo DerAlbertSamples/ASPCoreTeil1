@@ -2,18 +2,21 @@
 using System.IO;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.ApplicationInsights.AspNetCore.Extensions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Console;
 using StructureMap;
 
 namespace EmptyApp
 {
     public class Startup
     {
-        public Startup(IHostingEnvironment env)
+        public Startup(IWebHostEnvironment env)
         {
             var builder = new ConfigurationBuilder()
                 .SetBasePath(env.ContentRootPath)
@@ -30,6 +33,11 @@ namespace EmptyApp
         public IServiceProvider ConfigureServices(IServiceCollection services)
         {
             services.AddOptions();
+            if (!string.IsNullOrEmpty(Configuration["ApplicationInsights:ConnectionString"]))
+            {
+                services.AddApplicationInsightsTelemetry();
+            }
+            services.AddLogging(builder => builder.AddConfiguration(Configuration.GetSection("Logging")).AddConsole());
 
             services.Configure<ReinRausOptions>(Configuration.GetSection("ReinRaus"));
 
@@ -47,9 +55,8 @@ namespace EmptyApp
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
-        public void Configure(IApplicationBuilder app, IHostingEnvironment env, ILoggerFactory loggerFactory)
+        public void Configure(IApplicationBuilder app, IWebHostEnvironment env, ILoggerFactory loggerFactory)
         {
-            loggerFactory.AddConsole(Configuration.GetSection("Logging"));
             var logger = loggerFactory.CreateLogger<Startup>();
             logger.LogWarning("Hello my {Name}", Environment.MachineName);
             if (env.IsDevelopment())
